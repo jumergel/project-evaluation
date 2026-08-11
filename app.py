@@ -3,7 +3,7 @@ FINS 24 — Module 4 Project Investment Analysis Dashboard
 McCombs School of Business | Introduction to Financial Analytics
 
 Two-view "flip" dashboard (dark theme):
-  • INPUT view   — plant banner + a neat, no-scroll grid of assumptions
+  • INPUT view   — a neat, no-scroll grid of assumptions
   • RESULTS view — metrics, pro forma, green charts, and sensitivity table
 
 Reconciles to Excel: NPV = $58.13M | IRR ~ 18% | Payback = 3.99 yrs
@@ -41,8 +41,8 @@ except Exception:
 st.set_page_config(page_title="Project Investment Analysis", page_icon=PAGE_ICON, layout="wide")
 
 TITLE_ICON = data_uri("project-eval.png")   # clipboard icon, beside the title
-HERO_IMG = data_uri("greenpapers.jpg")      # banner on the results view
-PLANT_IMG = data_uri("plantpapers.png")     # banner on the input view
+HERO_IMG = data_uri("greenpapers.jpg")      # desk photo behind the Pro Forma section title
+PLANT_IMG = data_uri("plantpapers.png")     # plant photo behind the main title (hero header)
 
 # ----------------------------------------------------------------------------
 # Light theme styling (base light theme is set in .streamlit/config.toml)
@@ -62,18 +62,28 @@ st.markdown(
       [data-testid="stHeader"] { background:transparent; }
       .block-container { max-width:960px; padding-top:1.4rem; margin:auto; }
 
-      /* Header */
-      .app-header { display:flex; align-items:center; gap:15px; margin:.1rem 0 .1rem; }
-      .app-header img { width:56px; height:56px; border-radius:10px; }
-      .app-header .title { font-family:'Fraunces',Georgia,serif; font-size:2.3rem;
+      /* Hero header — title sits over the image, with a legibility scrim */
+      .hero-head { position:relative; min-height:150px; display:flex; align-items:center;
+        border-radius:16px; overflow:hidden; border:1px solid var(--line);
+        margin:.2rem 0 .4rem; background-size:cover; background-position:center 35%; }
+      .hero-head.no-img { background:var(--panel); }
+      .hero-head::before { content:""; position:absolute; inset:0; background:linear-gradient(
+        90deg, rgba(255,255,255,.94) 0%, rgba(255,255,255,.80) 42%, rgba(255,255,255,.30) 100%); }
+      .hero-head .inner { position:relative; display:flex; align-items:center; gap:16px;
+        padding:20px 26px; }
+      .hero-head img.icon { width:56px; height:56px; border-radius:10px; }
+      .hero-head .title { font-family:'Fraunces',Georgia,serif; font-size:2.3rem;
         font-weight:600; line-height:1.05; letter-spacing:-.5px; color:var(--ink); }
-      .app-sub { color:var(--muted); font-size:.95rem; margin:.1rem 0 1.1rem; }
+      .hero-head .sub { color:var(--muted); font-size:.95rem; margin-top:.15rem; }
 
-      /* Banners */
-      .banner { width:100%; border-radius:14px; background-size:cover;
-        background-position:center; border:1px solid var(--line); }
-      .banner.plant { height:150px; margin-bottom:1.1rem; }
-      .banner.hero  { height:120px; margin:.2rem 0 1.3rem; filter:saturate(.9); }
+      /* Section band — a section title sitting over the desk photo */
+      .sec-hero { position:relative; min-height:104px; display:flex; align-items:flex-end;
+        border-radius:14px; overflow:hidden; border:1px solid var(--line);
+        margin:1.3rem 0 .6rem; background-size:cover; background-position:center 45%; }
+      .sec-hero::before { content:""; position:absolute; inset:0; background:linear-gradient(
+        0deg, rgba(255,255,255,.92) 0%, rgba(255,255,255,.45) 60%, rgba(255,255,255,.20) 100%); }
+      .sec-hero .label { position:relative; padding:14px 20px; font-family:'Fraunces',Georgia,serif;
+        font-size:1.5rem; font-weight:600; color:var(--ink); }
 
       /* Section label */
       .section-label { font-family:'Fraunces',Georgia,serif; font-size:1.35rem;
@@ -208,18 +218,20 @@ for _k, _v in DEFAULTS.items():
 
 
 def header(icon=True):
-    ico = f'<img src="{TITLE_ICON}" alt="">' if (TITLE_ICON and icon) else ""
+    ico = f'<img class="icon" src="{TITLE_ICON}" alt="">' if (TITLE_ICON and icon) else ""
+    bg = f'style="background-image:url({PLANT_IMG})"' if PLANT_IMG else ""
+    cls = "hero-head" + ("" if PLANT_IMG else " no-img")
     st.markdown(
-        f'<div class="app-header">{ico}'
-        f'<div class="title">Project Investment Analysis</div></div>'
-        '<div class="app-sub">FINS&nbsp;24 \u2014 Module&nbsp;4 \u00b7 DCF evaluation of a '
-        '6-year project \u00b7 figures in $ millions</div>',
+        f'<div class="{cls}" {bg}><div class="inner">{ico}'
+        '<div><div class="title">Project Investment Analysis</div>'
+        '<div class="sub">FINS&nbsp;24 \u2014 Module&nbsp;4 \u00b7 DCF evaluation of a '
+        '6-year project \u00b7 figures in $ millions</div></div></div></div>',
         unsafe_allow_html=True,
     )
 
 
 # ----------------------------------------------------------------------------
-# Title (always visible) + the two tabs act as the "flip" between screens
+# Title hero (always visible) + the two tabs act as the "flip" between screens
 # ----------------------------------------------------------------------------
 
 header(icon=True)
@@ -227,9 +239,6 @@ tab_inputs, tab_results = st.tabs(["\u2460\u2002 Inputs", "\u2461\u2002 Results"
 
 # ---- INPUTS TAB ------------------------------------------------------------
 with tab_inputs:
-    if PLANT_IMG:
-        st.markdown(f'<div class="banner plant" style="background-image:url({PLANT_IMG})"></div>',
-                    unsafe_allow_html=True)
     st.markdown('<div class="section-label">Project Assumptions</div>', unsafe_allow_html=True)
     st.caption("All dollar figures in $ millions. Edit here, then open the Results tab.")
 
@@ -260,10 +269,6 @@ with tab_inputs:
 
 # ---- RESULTS TAB -----------------------------------------------------------
 with tab_results:
-    if HERO_IMG:
-        st.markdown(f'<div class="banner hero" style="background-image:url({HERO_IMG})"></div>',
-                    unsafe_allow_html=True)
-
     term = int(st.session_state.term)
     revenue1 = st.session_state.revenue1
     growth = st.session_state.growth
@@ -322,7 +327,15 @@ with tab_results:
         )
     st.markdown(f'<div class="callout">{verdict}</div>', unsafe_allow_html=True)
 
-    st.subheader("Pro Forma Cash Flows")
+    # Pro forma — desk photo as a titled section band behind the heading
+    if HERO_IMG:
+        st.markdown(
+            f'<div class="sec-hero" style="background-image:url({HERO_IMG})">'
+            '<div class="label">Pro Forma Cash Flows</div></div>',
+            unsafe_allow_html=True,
+        )
+    else:
+        st.subheader("Pro Forma Cash Flows")
     rows = [
         ("Revenue", "revenue"), ("COGS", "cogs"), ("Gross Profit", "gross_profit"),
         ("OPEX", "opex"), ("Depreciation", "depreciation"), ("EBIT", "ebit"),
