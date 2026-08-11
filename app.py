@@ -403,10 +403,32 @@ with tab_results:
         columns=[f"{g:.1%}" for g in growth_values],
     )
     sens_df.index.name = "Yr-1 Rev \\ Growth"
+
+    # Diverging red -> yellow -> green shading, centered at NPV = 0 (the go/no-go
+    # boundary). Hand-rolled so it needs no matplotlib dependency.
+    _vmax = float(np.nanmax(np.abs(sens_df.values))) or 1.0
+
+    def _npv_css(v):
+        t = max(-1.0, min(1.0, v / _vmax))
+        if t >= 0:  # yellow -> green
+            r = int(255 + (150 - 255) * t)
+            g = int(241 + (196 - 241) * t)
+            b = int(186 + (156 - 186) * t)
+        else:       # red -> yellow
+            f = t + 1.0
+            r = int(233 + (255 - 233) * f)
+            g = int(150 + (241 - 150) * f)
+            b = int(140 + (186 - 140) * f)
+        return f"background-color: rgb({r},{g},{b}); color: #1a1a1a"
+
+    def _shade(frame):
+        return pd.DataFrame(
+            [[_npv_css(v) for v in row] for row in frame.values],
+            index=frame.index, columns=frame.columns,
+        )
+
     st.dataframe(
-        sens_df.style.format("{:,.1f}")
-        .background_gradient(cmap="RdYlGn", axis=None)
-        .apply(lambda _: ["color: black"] * len(sens_df.columns), axis=1),
+        sens_df.style.format("{:,.1f}").apply(_shade, axis=None),
         use_container_width=True,
     )
     st.caption("Green = positive NPV (GO), red = negative NPV (NO-GO). Base case: $1,000 @ 7.5%.")
